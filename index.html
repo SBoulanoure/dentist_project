@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#667eea">
+    <meta name="description" content="Complete patient management system for dental clinics">
+    <title>Dentist Patient Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- PWA Meta Tags -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Dentist App">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23667eea'/%3E%3Ctext y='75' x='50' text-anchor='middle' font-size='70'%3E🦷%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <!-- Settings Bar -->
+            <div class="settings-bar">
+                <div class="settings-group">
+                    <button class="settings-btn" id="langBtn" onclick="patientManager.toggleLanguage()" title="Switch Language">
+                        🌐 <span id="currentLang">EN</span>
+                    </button>
+                    <button class="settings-btn" id="themeBtn" onclick="patientManager.toggleTheme()" title="Toggle Dark Mode">
+                        <span id="themeIcon">🌙</span>
+                    </button>
+                </div>
+            </div>
+            
+            <h1 data-en="🦷 Dentist Patient Management" data-fr="🦷 Gestion des Patients Dentaires">🦷 Dentist Patient Management</h1>
+            <p class="subtitle" data-en="Manage your patients efficiently" data-fr="Gérez vos patients efficacement">Manage your patients efficiently</p> 
+            
+            <!-- Navigation Tabs -->
+            <div class="nav-tabs">
+                <button class="nav-tab active" onclick="patientManager.switchPage('patients')" data-en="👥 Patients" data-fr="👥 Patients">
+                    👥 Patients
+                </button>
+                <button class="nav-tab" onclick="patientManager.switchPage('queue')" data-en="📋 Today's Queue" data-fr="📋 File d'Attente">
+                    📋 Today's Queue
+                </button>
+                <button class="nav-tab" onclick="patientManager.switchPage('history')" data-en="📜 Patient History" data-fr="📜 Historique">
+                    📜 Patient History
+                </button>
+            </div>
+        </header>
+
+        <!-- Patients Page -->
+        <div id="patientsPage" class="page-content active">
+        <div class="main-content">
+            <!-- Add Patient Form -->
+            <section class="card">
+                <h2 data-en="Add New Patient" data-fr="Ajouter un Nouveau Patient">Add New Patient</h2>
+                <form id="patientForm">
+                    <div class="form-group">
+                        <label for="fullName" data-en="Full Name *" data-fr="Nom Complet *">Full Name *</label>
+                        <input type="text" id="fullName" required placeholder="Enter patient name" data-en-placeholder="Enter patient name" data-fr-placeholder="Entrez le nom du patient">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="cin" data-en="CIN (ID Number) *" data-fr="CIN (Numéro d'ID) *">CIN (ID Number) *</label>
+                        <input type="text" id="cin" required placeholder="Enter CIN" data-en-placeholder="Enter CIN" data-fr-placeholder="Entrez le CIN">
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="totalAmount" data-en="Total Amount to Pay *" data-fr="Montant Total à Payer *">Total Amount to Pay *</label>
+                            <input type="number" id="totalAmount" required placeholder="0.00" step="0.01" min="0">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="paidAmount" data-en="Amount Paid" data-fr="Montant Payé">Amount Paid</label>
+                            <input type="number" id="paidAmount" placeholder="0.00" step="0.01" min="0" value="0">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary" data-en="Add Patient" data-fr="Ajouter Patient">Add Patient</button>
+                </form>
+            </section>
+
+            <!-- Statistics -->
+            <section class="stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalPatients">0</div>
+                    <div class="stat-label" data-en="Total Patients" data-fr="Total Patients">Total Patients</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalRevenue">0.00 MAD</div>
+                    <div class="stat-label" data-en="Total Revenue" data-fr="Revenu Total">Total Revenue</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalPending">0.00 MAD</div>
+                    <div class="stat-label" data-en="Pending Payments" data-fr="Paiements en Attente">Pending Payments</div>
+                </div>
+            </section>
+
+            <!-- Search and Filter -->
+            <section class="card">
+                <div class="search-section">
+                    <input type="text" id="searchInput" placeholder="Search by name or CIN..." class="search-input" data-en-placeholder="Search by name or CIN..." data-fr-placeholder="Rechercher par nom ou CIN...">
+                    <select id="filterStatus" class="filter-select">
+                        <option value="all" data-en="All Patients" data-fr="Tous les Patients">All Patients</option>
+                        <option value="paid" data-en="Fully Paid" data-fr="Entièrement Payé">Fully Paid</option>
+                        <option value="pending" data-en="Has Balance" data-fr="Solde Restant">Has Balance</option>
+                    </select>
+                </div>
+            </section>
+
+            <!-- Patients List -->
+            <section class="card">
+                <h2 data-en="Patient Records" data-fr="Dossiers Patients">Patient Records</h2>
+                <div id="patientsList" class="patients-list">
+                    <p class="empty-state" data-en="No patients yet. Add your first patient above." data-fr="Aucun patient pour le moment. Ajoutez votre premier patient ci-dessus.">No patients yet. Add your first patient above.</p>
+                </div>
+            </section>
+        </div>
+        </div>
+        <!-- End Patients Page -->
+
+        <!-- Queue Page -->
+        <div id="queuePage" class="page-content">
+            <div class="main-content">
+                <!-- Queue Header -->
+                <section class="card">
+                    <div class="queue-header-section">
+                        <div>
+                            <h2 data-en="📋 Today's Appointment Queue" data-fr="📋 File d'Attente d'Aujourd'hui">📋 Today's Appointment Queue</h2>
+                            <p class="queue-date" id="queueDate"></p>
+                        </div>
+                        <button class="btn btn-primary" onclick="patientManager.openAddToQueueModal()" data-en="➕ Add Patient to Queue" data-fr="➕ Ajouter à la File">
+                            ➕ Add Patient to Queue
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Queue Statistics -->
+                <section class="stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalInQueue">0</div>
+                        <div class="stat-label" data-en="In Queue" data-fr="En Attente">In Queue</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="completedToday">0</div>
+                        <div class="stat-label" data-en="Completed" data-fr="Terminé">Completed</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="currentPosition">-</div>
+                        <div class="stat-label" data-en="Current Turn" data-fr="Tour Actuel">Current Turn</div>
+                    </div>
+                </section>
+
+                <!-- Queue List -->
+                <section class="card">
+                    <h2 data-en="Appointment Queue" data-fr="File d'Attente">Appointment Queue</h2>
+                    <div id="queueList" class="queue-list">
+                        <p class="empty-state" data-en="No patients in queue today." data-fr="Aucun patient dans la file aujourd'hui.">No patients in queue today.</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+        <!-- End Queue Page -->
+
+        <!-- Queue History Page -->
+        <div id="historyPage" class="page-content">
+            <div class="main-content">
+                <!-- History Header -->
+                <section class="card">
+                    <div class="queue-header-section">
+                        <div>
+                            <h2 data-en="📜 Patient History" data-fr="📜 Historique des Patients">📜 Patient History</h2>
+                            <p class="queue-date" data-en="All past appointments & records" data-fr="Tous les rendez-vous et dossiers">All past appointments & records</p>
+                        </div>
+                        <div class="history-filters">
+                            <input type="date" id="filterDate" class="filter-input" placeholder="Filter by date">
+                            <button class="btn btn-secondary" onclick="patientManager.clearHistoryFilter()" data-en="Clear Filter" data-fr="Effacer Filtre">
+                                Clear Filter
+                            </button>
+                            <button class="btn btn-success" onclick="patientManager.exportData()" title="Backup all data to file" data-en="💾 Backup Data" data-fr="💾 Sauvegarder">
+                                💾 Backup Data
+                            </button>
+                            <button class="btn btn-primary" onclick="document.getElementById('importFile').click()" title="Restore data from backup" data-en="📂 Restore Data" data-fr="📂 Restaurer">
+                                📂 Restore Data
+                            </button>
+                            <input type="file" id="importFile" accept=".json" style="display: none;" onchange="patientManager.importData(event)">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- History Statistics -->
+                <section class="stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalHistoryItems">0</div>
+                        <div class="stat-label" data-en="Total Records" data-fr="Total Enregistrements">Total Records</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalCompletedHistory">0</div>
+                        <div class="stat-label" data-en="Total Payments" data-fr="Total Paiements">Total Payments</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalUniqueDates">0</div>
+                        <div class="stat-label" data-en="Days Active" data-fr="Jours Actifs">Days Active</div>
+                    </div>
+                </section>
+
+                <!-- History List -->
+                <section class="card">
+                    <h2 data-en="Past Appointments" data-fr="Rendez-vous Passés">Past Appointments</h2>
+                    <div id="historyList" class="queue-list">
+                        <p class="empty-state" data-en="No history available." data-fr="Aucun historique disponible.">No history available.</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+        <!-- End History Page -->
+    </div>
+
+    <!-- Patient Details Modal -->
+    <div id="patientModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Patient Details</h2>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- Visit Modal -->
+    <div id="visitModal" class="modal">
+        <div class="modal-content">
+            <span class="close-visit">&times;</span>
+            <h2>Add Visit & Payment</h2>
+            <form id="visitForm">
+                <div class="form-group">
+                    <label for="visitDate">Visit Date *</label>
+                    <input type="date" id="visitDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="visitNotes">Treatment Notes</label>
+                    <textarea id="visitNotes" rows="3" placeholder="Treatment notes..."></textarea>
+                </div>
+                
+                <div class="payment-section">
+                    <h3>💰 Payment (Optional)</h3>
+                    <div id="remainingBalance" class="remaining-balance"></div>
+                    <div class="form-group">
+                        <label for="visitPaymentAmount">Payment Amount (Leave 0 for no payment)</label>
+                        <input type="number" id="visitPaymentAmount" step="0.01" min="0" value="0" placeholder="0.00">
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Add Visit & Payment</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="paymentModal" class="modal">
+        <div class="modal-content">
+            <span class="close-payment">&times;</span>
+            <h2>Add Payment</h2>
+            <form id="paymentForm">
+                <div class="form-group">
+                    <label for="paymentAmount">Payment Amount *</label>
+                    <input type="number" id="paymentAmount" required step="0.01" min="0.01" placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="paymentDate">Payment Date *</label>
+                    <input type="date" id="paymentDate" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Payment</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content confirm-modal">
+            <div class="confirm-icon">⚠️</div>
+            <h2 id="confirmTitle">Confirm Action</h2>
+            <p id="confirmMessage">Are you sure?</p>
+            <div class="confirm-actions">
+                <button class="btn btn-secondary" id="confirmCancel">Cancel</button>
+                <button class="btn btn-danger" id="confirmDelete">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add to Queue Modal -->
+    <div id="addToQueueModal" class="modal">
+        <div class="modal-content">
+            <span class="close-queue">&times;</span>
+            <h2>➕ Add Patient to Queue</h2>
+            <form id="addToQueueForm">
+                <div class="form-group">
+                    <label for="queuePatientSearch">Select Patient *</label>
+                    <input type="text" id="queuePatientSearch" class="patient-search-input" 
+                           placeholder="🔍 Search by name or CIN..." 
+                           autocomplete="off" required>
+                    <div id="patientSearchResults" class="search-results-dropdown"></div>
+                    <input type="hidden" id="selectedPatientId" required>
+                </div>
+                <div class="form-group">
+                    <label for="queueReason">Reason for Visit</label>
+                    <textarea id="queueReason" rows="2" placeholder="e.g., Checkup, Cleaning, Follow-up..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="queueNotes">Additional Notes</label>
+                    <textarea id="queueNotes" rows="2" placeholder="Any special requirements..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Add to Queue</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Treatment Modal -->
+    <div id="treatmentModal" class="modal">
+        <div class="modal-content">
+            <span class="close-treatment">&times;</span>
+            <h2>🦷 Add Additional Treatment</h2>
+            <form id="treatmentForm">
+                <div class="form-group">
+                    <label for="treatmentDescription">Treatment Description *</label>
+                    <input type="text" id="treatmentDescription" required placeholder="e.g., Crown on tooth #12">
+                </div>
+                <div class="form-group">
+                    <label for="treatmentCost">Treatment Cost *</label>
+                    <input type="number" id="treatmentCost" required step="0.01" min="0.01" placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="treatmentDate">Treatment Date *</label>
+                    <input type="date" id="treatmentDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="treatmentNotes">Additional Notes</label>
+                    <textarea id="treatmentNotes" rows="2" placeholder="Treatment details..."></textarea>
+                </div>
+                
+                <div class="payment-section">
+                    <h3>💰 Payment (Optional)</h3>
+                    <div id="treatmentBalance" class="remaining-balance"></div>
+                    <div class="form-group">
+                        <label for="treatmentPaymentAmount">Payment Amount (Leave 0 for no payment)</label>
+                        <input type="number" id="treatmentPaymentAmount" step="0.01" min="0" value="0" placeholder="0.00">
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Add Treatment & Payment</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
